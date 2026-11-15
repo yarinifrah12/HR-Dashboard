@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VK+0dGuEKG03fFMktSTVTpPmQGl6cnCwIalNVGZj0Wk=' 'sha256-BMw87LM356ih8pq8v6e1jyX/x/JaYciEHR6oZ6w3nK0=' 'sha256-0gYfulAi7nHaRuZClQ4j+bqJ/kXpicnTyuPqSztbDlc=' 'sha256-PhyM7zvFmaUoGZHRKEh+lLDjozKNHasoNys9Tc+wb3o='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://graph.microsoft.com https://login.microsoftonline.com https://*.sharepoint.com; frame-src https://login.microsoftonline.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VK+0dGuEKG03fFMktSTVTpPmQGl6cnCwIalNVGZj0Wk=' 'sha256-BMw87LM356ih8pq8v6e1jyX/x/JaYciEHR6oZ6w3nK0=' 'sha256-0gYfulAi7nHaRuZClQ4j+bqJ/kXpicnTyuPqSztbDlc=' 'sha256-D8gmnkAzcEqGjyw5Y9DFIUoOXOpAmu8BlY1pq1IMwts='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://graph.microsoft.com https://login.microsoftonline.com https://*.sharepoint.com; frame-src https://login.microsoftonline.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>מצבה יומית לפי תחנה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=Rubik:wght@500;700&display=swap">
@@ -517,7 +517,7 @@ $('#projBtn').onclick=()=>loadFromProject(true);
 // still works and stays in that browser only. Settings come from window.SP_CONFIG {tenant, client, folder} in the page.
 const SP=window.SP_CONFIG&&SP_CONFIG.client&&SP_CONFIG.tenant&&SP_CONFIG.folder?SP_CONFIG:null;
 let spApp=null;var spSeen={},spState={checked:null,need:false,busy:0};
-const HIDE_FILE=/הסתר|לא[\s\u00a0_\-]*לגעת|hidden/i;const hideSig={n:-1};
+const HIDE_FILE=/הסתר|לגעת|hidden/i;const hideSig={n:-1};
 // the standard (תקן) can live in the same SharePoint folder (yarin 2026-11-09): the newest workbook whose name contains "תקן",
 // in the format of the "תקן" tab's download (אשכול | תחנה | מקצוע | תקן). When it differs from what this page shows, the page switches to it.
 const STD_FILE=/תקן/;let spStdMsg='';
@@ -551,8 +551,12 @@ async function loadFromSharePoint(interactive){
     // all pages of the folder (yarin 2026-11-15: past 200 files the hide list and the newest uploads fell off the first page)
     let all=[],next=`https://graph.microsoft.com/v1.0/shares/${share}/driveItem/children?$top=999`;
     for(let i=0;next&&i<50;i++){const j=await (await g(next)).json();all=all.concat(j.value||[]);next=j['@odata.nextLink']}
+    // the hide list may also sit one folder down (yarin 2026-11-15: "לא לגעת" still not found after paging)
+    for(const f of all.filter(x=>x.folder).slice(0,20)){try{let nx=`https://graph.microsoft.com/v1.0/drives/${f.parentReference.driveId}/items/${f.id}/children?$top=999`;
+      for(let i=0;nx&&i<10;i++){const j=await (await g(nx)).json();all=all.concat((j.value||[]).filter(x=>x.file&&HIDE_FILE.test(x.name)));nx=j['@odata.nextLink']}}catch(x){}}
+    const sheetsAll=all.filter(x=>x.file&&/\.(xlsx|xlsm|xlsb|xls|csv)$/i.test(x.name));
     const list=all
-      .filter(x=>x.file&&/\.(xlsx|xls|csv)$/i.test(x.name)).sort((a,b)=>b.lastModifiedDateTime.localeCompare(a.lastModifiedDateTime));
+      .filter(x=>x.file&&/\.(xlsx|xlsm|xlsb|xls|csv)$/i.test(x.name)).sort((a,b)=>b.lastModifiedDateTime.localeCompare(a.lastModifiedDateTime));
     const hideFiles=list.filter(x=>HIDE_FILE.test(x.name));
     if(hideFiles.length!==hideSig.n||hideFiles.some(it=>!spSeen[it.id]||spSeen[it.id].m!==it.lastModifiedDateTime)){
       const ids=new Set(),names=new Set();
@@ -561,7 +565,7 @@ async function loadFromSharePoint(interactive){
         p.rows.forEach(r=>{const i=ci>=0?normId(r[ci]):null;if(i)ids.add(hh(i));else if(cn>=0&&String(r[cn]).trim())names.add(hh(nameKey(r[cn]).sort().join(' ')))});
         spSeen[it.id]={m:it.lastModifiedDateTime,k:null}}catch(x){}}
       HIDE_IDS.clear();ids.forEach(x=>HIDE_IDS.add(x));HIDE_NAMES.clear();names.forEach(x=>HIDE_NAMES.add(x));hideSig.n=hideFiles.length;
-      hideSig.msg=hideFiles.length?` · רשימת הסתרה: ${ids.size+names.size} עובדים (${hideFiles.map(x=>x.name).join(', ')})`:' · לא נמצא בתיקייה קובץ "לא לגעת" (רשימת ההסתרה)'}
+      hideSig.msg=hideFiles.length?` · רשימת הסתרה: ${ids.size+names.size} עובדים (${hideFiles.map(x=>x.name).join(', ')})`:' · לא נמצא בתיקייה קובץ "לא לגעת" (רשימת ההסתרה). קבצי האקסל שבתיקייה: '+sheetsAll.map(x=>x.name).slice(0,12).join(', ')+' · כל הקבצים בתיקייה: '+all.length}
     const stdIt=list.find(x=>STD_FILE.test(x.name)&&!HIDE_FILE.test(x.name));
     if(stdIt&&!(spSeen[stdIt.id]&&spSeen[stdIt.id].m===stdIt.lastModifiedDateTime)){
       try{const r=stdParse(await (await spFetch(stdIt['@microsoft.graph.downloadUrl'])).arrayBuffer());
