@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VK+0dGuEKG03fFMktSTVTpPmQGl6cnCwIalNVGZj0Wk=' 'sha256-BMw87LM356ih8pq8v6e1jyX/x/JaYciEHR6oZ6w3nK0=' 'sha256-0gYfulAi7nHaRuZClQ4j+bqJ/kXpicnTyuPqSztbDlc=' 'sha256-D8gmnkAzcEqGjyw5Y9DFIUoOXOpAmu8BlY1pq1IMwts='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://graph.microsoft.com https://login.microsoftonline.com https://*.sharepoint.com; frame-src https://login.microsoftonline.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VK+0dGuEKG03fFMktSTVTpPmQGl6cnCwIalNVGZj0Wk=' 'sha256-BMw87LM356ih8pq8v6e1jyX/x/JaYciEHR6oZ6w3nK0=' 'sha256-0gYfulAi7nHaRuZClQ4j+bqJ/kXpicnTyuPqSztbDlc=' 'sha256-qV6/YWeOZpB+t2tCRDxFrZTLbouESOtAXysfr0e0CGI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://graph.microsoft.com https://login.microsoftonline.com https://*.sharepoint.com; frame-src https://login.microsoftonline.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>מצבה יומית לפי תחנה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=Rubik:wght@500;700&display=swap">
@@ -822,7 +822,9 @@ function fsHint(){let el=document.getElementById('fsHint');if(!el){el=document.c
   el.textContent='הדפדפן של הטלוויזיה לא מאפשר לדף לעבור למסך מלא. אפשר לעשות את זה מתפריט הדפדפן (☰) ← מסך מלא.';el.hidden=false;clearTimeout(fsHint.t);fsHint.t=setTimeout(()=>{el.hidden=true},9000)}
 function renderTv(){
   const k=R.has.alpon?'alpon':null;const clusters=[...new Set(STD.stations.map(s=>s.c))];
-  const vis=clusters.filter(c=>{const a=clusterAgg(c);return c==='ללא תחנה'||a.std||a.alpon||a.clock||a.att});
+  // "ללא תחנה" only when someone is in it (yarin 2026-11-15)
+  const noStN=()=>{const ids=new Set(STD.stations.filter(s=>s.c==='ללא תחנה').map(s=>s.id));let n=0;for(const p of R.people.values())if(p.in_clock&&(ids.has(p.stc_own)||ids.has(p.st_clock)))n++;return n};
+  const vis=clusters.filter(c=>{const a=clusterAgg(c);return c==='ללא תחנה'?(a.alpon||a.clock||a.att||noStN()>0):(a.std||a.alpon||a.clock||a.att)});
   // "ללא תחנה" is shown and counted with the stations without a standard (yarin 2026-10-28)
   // above 105% gets its own dark brown on the TV screen (yarin 2026-10-15)
   const lvC=c=>{const a=clusterAgg(c),v=k?a.alpon:null;if(c==='ללא תחנה'||!a.std&&v)return 'nostd';const l=lvlOf(v,a.std);return l==='warn'&&v/a.std>1.05?'over':l};
