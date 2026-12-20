@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VK+0dGuEKG03fFMktSTVTpPmQGl6cnCwIalNVGZj0Wk=' 'sha256-BMw87LM356ih8pq8v6e1jyX/x/JaYciEHR6oZ6w3nK0=' 'sha256-0gYfulAi7nHaRuZClQ4j+bqJ/kXpicnTyuPqSztbDlc=' 'sha256-qV6/YWeOZpB+t2tCRDxFrZTLbouESOtAXysfr0e0CGI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://graph.microsoft.com https://login.microsoftonline.com https://*.sharepoint.com; frame-src https://login.microsoftonline.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VK+0dGuEKG03fFMktSTVTpPmQGl6cnCwIalNVGZj0Wk=' 'sha256-BMw87LM356ih8pq8v6e1jyX/x/JaYciEHR6oZ6w3nK0=' 'sha256-0gYfulAi7nHaRuZClQ4j+bqJ/kXpicnTyuPqSztbDlc=' 'sha256-KXBJkQhVfsVOhLaPrMHV0IUdGzQNPGKoMpKdFdQzyrE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://graph.microsoft.com https://login.microsoftonline.com https://*.sharepoint.com; frame-src https://login.microsoftonline.com; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>מצבה יומית לפי תחנה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=Rubik:wght@500;700&display=swap">
@@ -575,6 +575,8 @@ async function loadFromSharePoint(interactive){
           spStdMsg=' · תקן מהקובץ "'+stdIt.name+'"';
           if(JSON.stringify(st)!==JSON.stringify(STD_SAVED?STD_SAVED.stations:null)){save('mz_std',{stations:st,at:stdIt.lastModifiedDateTime,src:'sp'});if(JSON.stringify((load('mz_std',{})||{}).stations)===JSON.stringify(st)){location.reload();return}}}
       }catch(x){}}
+    // no standard file in the folder any more: a standard saved earlier from SharePoint gives way to the one built into this page (2026-12-20)
+    if(!stdIt&&STD_SAVED&&STD_SAVED.src==='sp'){try{localStorage.removeItem('mz_std')}catch(x){}location.reload();return}
     const found={};
     for(const it of list.filter(x=>!HIDE_FILE.test(x.name)&&x!==stdIt)){if(found.alpon&&found.clock&&found.att)break;
       const at=Date.parse(it.lastModifiedDateTime);
